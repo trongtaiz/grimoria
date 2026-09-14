@@ -3,7 +3,7 @@
  "files": [
   {
    "path": "_meta.lua",
-   "sha256": "751dd722dba09fe4a8a950e57924c6cc3045f0ae363b9084bb20601049d897b3",
+   "sha256": "258f72825c26a54766ee896a4c17fd2275495fb0f6fa4870d32e5ce4b0f019d3",
    "size": 353
   },
   {
@@ -103,8 +103,8 @@
   },
   {
    "path": "lib/ui/settings.lua",
-   "sha256": "195c61ddba0093c25735b87346aa56379a6981b0267a7d7be2a9c74538780eb8",
-   "size": 18207
+   "sha256": "94123a170f5905e528165f6fa48c8168e906a79cf24981e67bd12fbac6c51e80",
+   "size": 18143
   },
   {
    "path": "lib/ui/versions.lua",
@@ -122,6 +122,6 @@
    "size": 20081
   }
  ],
- "tag": "v3.5.5",
- "version": "3.5.5"
+ "tag": "v3.5.6",
+ "version": "3.5.6"
 }

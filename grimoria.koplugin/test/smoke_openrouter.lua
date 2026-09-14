@@ -6,10 +6,15 @@ local function stub(n, t) package.loaded[n] = t end
 stub("logger", { info = function() end, warn = function() end, dbg = function() end })
 stub("socket.http", {}); stub("ssl.https", {}); stub("ltn12", {}); stub("json", {})
 stub("gettext", setmetatable({}, { __call = function(_, s) return s end }))
-stub("ui/uimanager", { show = function() end, close = function() end })
+local shown_dialog
+stub("ui/uimanager", {
+    show = function(_, widget) shown_dialog = widget end,
+    close = function() end,
+})
 stub("ui/widget/infomessage", { new = function(_, o) return o end })
 stub("ui/widget/confirmbox", { new = function(_, o) return o end })
 stub("ui/widget/menu", { new = function(_, o) return o end })
+stub("ui/widget/buttondialog", { new = function(_, o) return o end })
 stub("device", { screen = { getWidth = function() return 600 end,
                             getHeight = function() return 800 end } })
 local WC = {}
@@ -172,6 +177,27 @@ check(type(p.runFetch) == "function", "runFetch exists")
 check(type(p.selectOpenRouterModel) == "function", "selectOpenRouterModel exists")
 check(p:getProviderModel("openrouter") == "google/gemini-3.8-flash",
       "getProviderModel: " .. tostring(p:getProviderModel("openrouter")))
+p:selectOpenRouterModel()
+local model_buttons = shown_dialog and shown_dialog.buttons
+local expected_models = {
+    "google/gemini-3.8-flash",
+    "google/gemini-3.7-flash",
+    "google/gemini-3.1-pro-preview",
+    "meta/muse-spark-1.3-contributor",
+    "openai/gpt-5.6-luna",
+}
+local actual_models = {}
+local models_match = model_buttons ~= nil
+for i, expected in ipairs(expected_models) do
+    local button = model_buttons and model_buttons[i] and model_buttons[i][1]
+    local actual = button and button.text:gsub("^✓ ", "") or "<missing>"
+    actual_models[i] = actual
+    models_match = models_match and actual == expected
+end
+models_match = models_match
+    and model_buttons[#expected_models + 1][1].text == "Enter model slug manually…"
+check(models_match, "picker exposes exactly the selected presets in order"
+      .. " (got " .. table.concat(actual_models, ", ") .. ")")
 check(p:getProviderModel("nosuch") == nil, "getProviderModel is nil for an unknown provider")
 check(type(p.selectReasoningEffort) == "function", "selectReasoningEffort exists")
 check(p:getProviderEffort("openrouter") == "high",

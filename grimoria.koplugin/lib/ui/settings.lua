@@ -281,12 +281,10 @@ function GrimoriaPlugin:selectOpenRouterModel(touchmenu_instance)
 
     local presets = {
         "google/gemini-3.8-flash",
-        "google/gemini-3.5-flash",
-        "google/gemini-3.5-flash-lite",
+        "google/gemini-3.7-flash",
         "google/gemini-3.1-pro-preview",
-        "anthropic/claude-sonnet-5",
-        "anthropic/claude-opus-5",
-        "openai/gpt-5.5",
+        "meta/muse-spark-1.3-contributor",
+        "openai/gpt-5.6-luna",
     }
 
     local dialog

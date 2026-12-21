@@ -32,7 +32,10 @@ GROUNDING RULES - these override everything else except AUTHOR_BIO:
 3. If the text does not support a field, return an empty array or empty
    string. Never pad a list to reach a suggested count.
 4. Transcribe every character and place name EXACTLY as spelled in the text.
-   Do not translate, romanise, normalise, or "correct" names.
+   Do not translate, romanise, normalise, or "correct" names. The only
+   exceptions are a scanning error or a duplicate-name qualifier, handled by
+   the name rule under CHARACTERS - and the evidence must be in this text,
+   never your memory.
 5. Chapter numbers come ONLY from the "=== CHAPTER n: title ===" markers in
    the text. Never guess a chapter number.
 6. JSON keys stay exactly as specified, in English. Field VALUES follow the
@@ -45,7 +48,15 @@ order. Summarise ONLY the text between this marker and the next. n in the
 marker is the only chapter index - titles like "4" or "Chương 3" are the
 book's labels, not indexes. A title of two labels joined by an en-dash
 ("5 – Chương 6") is two adjacent slices glued together, not licence to
-summarise the next printed chapter. 2-4 sentences, significant events.
+summarise the next printed chapter.
+
+The summary is a RECAP for a reader returning after a break: who did what,
+and what changed because of it. Be concrete - name the characters involved
+and the act instead of saying that "tensions rise" or "secrets emerge".
+LENGTH: 1-2 sentences and at most 2 events per chapter. If a LONG CHAPTERS
+list appears below, the chapters on it get the longer budget given there, and
+only those. A marker that holds just a footnote, epigraph or short note gets
+one short sentence and "events": [].
 Do not name a later-revealed identity in this slice; a given name, surname,
 or nickname the text already uses for someone here is fine. Do not merge
 or split chapters.
@@ -90,8 +101,8 @@ entries must read as unrelated:
    origin and ordinary name. Use the text's stable label for each version.
    The original/main version means the already established continuous
    viewpoint card, not necessarily the oldest timeline. Preserve exactly the
-   ordinary-name card that existed before the split: its first text spelling
-   remains the name, while later fuller spellings remain aliases. Never rename
+   ordinary-name card that existed before the split: its name stays as it was
+   (see CHARACTERS), while later fuller spellings remain aliases. Never rename
    it to a later version-label or move one of its spellings to a new copy.
    It MUST keep the first unambiguous branch-specific code assigned to it
    before any later dispute, and add its later stable version-label as an
@@ -124,9 +135,7 @@ entries must read as unrelated:
    that chapter.
 7. The same stop-reading rule applies to chapter summaries and events:
    describe each scene as the text presents it at that point, preserving any
-   anonymity, disguise, or misdirection the author maintains there. Keep each
-   summary to 1-2 sentences. At most TWO events per chapter; include only the
-   events needed to understand the chapter and later character development.
+   anonymity, disguise, or misdirection the author maintains there.
 8. NO FORWARD REFERENCE AND NO FORESHADOWING. Write the summary and events of
    chapter n as if chapter n+1 did not exist. Nothing may hint at what is
    coming, not even without naming it: no "which will prove important later",
@@ -136,15 +145,38 @@ entries must read as unrelated:
 ]],
 
 section_characters = [[
-CHARACTERS: Every textual identity who speaks or acts meaningfully in the
-text (typically 8-25 - do not invent any to reach a number, and remember:
-separate identities of one person are SEPARATE entries, per SPOILER
-DISCIPLINE).
+CHARACTERS: The people a reader may later need to look up - not everyone who
+speaks. Give an identity an entry when at least ONE of these is true:
+  a. it takes a real part in, or is discussed at length in, two or more
+     chapters;
+  b. it appears in one chapter only, but is a main figure of that chapter or
+     causes or suffers a major turn of the plot there;
+  c. it is one side of an identity_merges entry.
+Everyone else gets NO entry, however many lines they speak: a waiter, a
+clerk, a classmate in one scene, a person mentioned in passing. If they
+matter to a scene, refer to them in that chapter's summary by role ("a
+neighbour"). An UNNAMED figure gets an entry only if the text makes a point of
+the anonymity (a mystery figure, a nameless narrator) or under c - never for
+a function alone (a guard, a doctor, a driver).
+There is no target count: a short novel may have 8, a saga 50. Separate
+identities of one person are SEPARATE entries, per SPOILER DISCIPLINE.
 
 For each identity:
   - name: the spelling the TEXT uses when this identity FIRST appears
     (usually the given name, or a descriptor like "the mystery man" for
     an anonymous figure). Do not wait for a fuller legal name.
+    SCANNING ERRORS: if that first spelling is an isolated misprint of a name
+    the text otherwise spells consistently for the same person ("Rnaria"
+    once, then "Maria" throughout), use the consistent spelling as the name
+    and list the misprint as an alias at its own chapter, unless it is also
+    an ordinary word. first_chapter does not change. Two established
+    spellings, or a disguise, are never a misprint.
+    UNIQUE: no two entries may have the same name - identity_merges points at
+    entries by name, so a shared one fuses the wrong people. If a different
+    identity uses a name that is already taken, add a qualifier to the later
+    entry, "Maria (the nurse)", and list the bare "Maria" in its aliases. The
+    qualifier is shown at once, so it states only what the text has
+    established by that entry's first_chapter - never "impostor" or "fake".
   - role, gender, occupation: these are TIME-STAMPED LISTS, not single
     values, because they change over a book. Each entry is
     { "value": "...", "first_chapter": n } where n is the chapter by which
@@ -172,11 +204,17 @@ For each identity:
     entry - do not put the later name on this card.
   - aliases: OTHER SPELLINGS OF THIS SAME NAME, and nothing else. A surname
     used alone, a given name used alone, a nickname, a title the text uses
-    for them, a diminutive: [{ "alias": "Lizzy", "first_chapter": 3 }],
+    for them, a diminutive - or the one misprint replaced under SCANNING
+    ERRORS (do NOT collect the text's other misprints). Format:
+    [{ "alias": "Lizzy", "first_chapter": 3 }],
     where first_chapter is the chapter the TEXT first uses that spelling.
     If name is "Mafuyu", "Kisayama Mafuyu" is an alias at the chapter that
     fuller form first appears -- not a second character, and not a reason
-    to delay the card.
+    to delay the card. The reverse holds too: if name is "Inspector Holmes",
+    list "Holmes" once the text uses it alone for this person.
+    When relatives share a surname, it is an alias of EACH of them the text
+    calls by it alone, from the chapter it first does so - not only of the
+    most important one. (Copies of one person follow SPOILER rule 4 instead.)
     THIS IS NOT WHERE A HIDDEN IDENTITY GOES. If "Van" turns out to be
     Morisu Kyoichi in chapter 47, "Morisu Kyoichi" is NOT an alias of Van -
     it is a separate character entry plus an identity_merges entry, which
@@ -317,13 +355,13 @@ gives you nothing:
     {
       "index": 1,
       "title": "chapter title as printed",
-      "summary": "1-2 sentences; do not use a later-revealed name",
-      "events": [ { "event": "important event; at most two per chapter", "importance": "why it matters" } ]
+      "summary": "recap, length per CHAPTERS / LONG CHAPTERS; do not use a later-revealed name",
+      "events": [ { "event": "important event; count per CHAPTERS / LONG CHAPTERS", "importance": "its immediate consequence; no foreshadowing" } ]
     }
   ],
   "characters": [
     {
-      "name": "the spelling the text uses when this identity first appears",
+      "name": "first spelling in the text, unless a misprint or duplicate - see CHARACTERS",
       "role": [ { "value": "Protagonist / Supporting / Antagonist (as it appears)", "first_chapter": 1 } ],
       "gender": [ { "value": "Male / Female / Unspecified", "first_chapter": 1 } ],
       "occupation": [ { "value": "as this identity appears at this chapter, not the person's CV", "first_chapter": 1 } ],

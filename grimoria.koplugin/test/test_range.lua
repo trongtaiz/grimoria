@@ -183,10 +183,33 @@ do
           "but the rest of the analysis schema is still there")
     check(skip:find("historical_figures", 1, true) ~= nil,
           "including historical figures")
-    check(first:find("At most TWO events per chapter", 1, true) ~= nil,
-          "caps chapter events at two")
-    check(first:find("summary to 1%-2 sentences", 1) ~= nil,
-          "caps each chapter summary at two sentences")
+    check(first:find("1-2 sentences and at most 2 events per chapter", 1, true) ~= nil,
+          "caps an ordinary chapter at two sentences and two events")
+    check(first:find("LONG CHAPTERS: these", 1, true) == nil,
+          "a book of ordinary chapters is given no longer budget")
+
+    -- Sizes straddle both thresholds; numbers start at 30 because a section
+    -- run keeps the book's own, and the last chapter has no marker after it.
+    local function chapter(n, bytes)
+        return string.format("\n=== CHAPTER %d: T ===\n", n) .. string.rep("x", bytes)
+    end
+    local uneven = chapter(30, LLM.LONG_CHAPTER_BYTES - 100)
+        .. chapter(31, LLM.LONG_CHAPTER_BYTES)
+        .. chapter(32, LLM.VERY_LONG_CHAPTER_BYTES)
+        .. chapter(33, 200)
+        .. chapter(34, LLM.LONG_CHAPTER_BYTES)
+    local long, very_long = LLM:findLongChapters(uneven)
+    check(table.concat(long, ",") == "31,34",
+          "long chapters are measured, last one included")
+    check(table.concat(very_long, ",") == "32",
+          "very long chapters are listed apart")
+    local long_prompt = LLM:createPrompt("T", "A", { book_text = uneven, chapter_count = 5 })
+    check(long_prompt:find("- 31, 34: 4-6 sentences", 1, true) ~= nil
+          and long_prompt:find("- 32: 6-9 sentences", 1, true) ~= nil,
+          "and the prompt gives each list its own budget")
+    check(LLM:createPrompt("T", "A", { book_text = uneven, quotes_only = true })
+          :find("LONG CHAPTERS", 1, true) == nil,
+          "a quotes-only run says nothing about recap length")
     check(first:find("exactly ONE short sentence", 1, true) ~= nil,
           "caps each character development at one sentence")
     check(first:find("materially acts, changes, or", 1, true) ~= nil,

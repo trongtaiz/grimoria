@@ -651,6 +651,29 @@ end
 LLM.TEXT_START = "<<<BOOK_TEXT_START>>>"
 LLM.TEXT_END   = "<<<BOOK_TEXT_END>>>"
 
+-- Bytes of chapter text, so one Vietnamese or Japanese character counts for
+-- more than one Latin one -- which matches how much story it carries.
+LLM.LONG_CHAPTER_BYTES = 40000
+LLM.VERY_LONG_CHAPTER_BYTES = 100000
+
+-- Two lists of chapter numbers, read off the "=== CHAPTER n ===" markers.
+function LLM:findLongChapters(book_text)
+    local long, very_long = {}, {}
+    local text = book_text or ""
+    local s, e, n = text:find("=== CHAPTER (%d+)[^\n]*\n")
+    while s do
+        local next_s, next_e, next_n = text:find("=== CHAPTER (%d+)[^\n]*\n", e + 1)
+        local size = (next_s or #text + 1) - e - 1
+        if size >= self.VERY_LONG_CHAPTER_BYTES then
+            very_long[#very_long + 1] = n
+        elseif size >= self.LONG_CHAPTER_BYTES then
+            long[#long + 1] = n
+        end
+        s, e, n = next_s, next_e, next_n
+    end
+    return long, very_long
+end
+
 --[[
 Assemble the prompt from the per-feature sections.
 
@@ -718,6 +741,32 @@ function LLM:createPrompt(title, author, context)
         parts[#parts + 1] = schema
     end
 
+    --[[
+    Which chapters are long is measured, not left to the model: a book whose
+    chapters run 60k-120k characters got the same three-sentence recap as one
+    with 5k chapters. Below the threshold nothing is added, so a book with
+    ordinary chapters pays for no extra output.
+    ]]
+    if not context.quotes_only then
+        local long, very_long = self:findLongChapters(context.book_text)
+        if #long + #very_long > 0 then
+            local lines = { "LONG CHAPTERS: these chapters, by index, hold far more story than "
+                .. "usual. For them ONLY, replace the default summary length and event "
+                .. "count. Cover the chapter's beginning, middle and end evenly." }
+            if #long > 0 then
+                lines[#lines + 1] = "- " .. table.concat(long, ", ") .. ": 4-6 sentences "
+                    .. "(about 100-150 words, or the equivalent in the output language), "
+                    .. "at most 5 events."
+            end
+            if #very_long > 0 then
+                lines[#lines + 1] = "- " .. table.concat(very_long, ", ") .. ": 6-9 sentences "
+                    .. "(about 150-220 words, or the equivalent in the output language), "
+                    .. "at most 7 events."
+            end
+            parts[#parts + 1] = table.concat(lines, "\n")
+        end
+    end
+
     -- Long books can ask for more per-chapter detail than the reply is allowed
     -- to contain (65,536 output tokens, shared with the thinking pass). Say the
     -- ceiling out loud rather than letting the answer be cut off mid-JSON.
@@ -729,8 +778,8 @@ function LLM:createPrompt(title, author, context)
             .. "most about %d by_chapter entries IN TOTAL across all characters. "
             .. "Spend them on chapters where something genuinely happens to that "
             .. "character, and keep each to one sentence. Minor characters may "
-            .. "have only one or two entries. Chapter summaries stay short (2-3 "
-            .. "sentences). A complete, valid JSON object matters more than "
+            .. "have only one or two entries. Do not exceed the summary and "
+            .. "event limits above. A complete, valid JSON object matters more than "
             .. "exhaustive detail -- never run long enough to be cut off.",
             context.chapter_count, context.dev_budget or 700)
     end
@@ -949,10 +998,12 @@ function LLM:callGemini(prompt, config, state)
                         logger.info("LLM: retrying with a brevity directive")
                         return self:callGemini(
                             prompt .. "\n\nHARD LIMIT: the previous attempt was cut "
-                            .. "off. Be much terser -- at most 250 by_chapter entries "
-                            .. "in total, one short clause each, and only the 12 most "
-                            .. "important characters. A complete JSON object is the "
-                            .. "priority.",
+                            .. "off. Be much terser -- 1-2 sentences and at most 2 "
+                            .. "events for EVERY chapter, long ones included; at most "
+                            .. "250 by_chapter entries in total, one short clause "
+                            .. "each; and only the 12 most important characters, plus "
+                            .. "any identity_merges partner of theirs. A complete JSON "
+                            .. "object is the priority.",
                             config, { shrink = state.shrink, brief = true })
                     end
                     -- Still too long: now shrink the input as a last resort.
@@ -1412,10 +1463,12 @@ function LLM:callChatGPT(prompt, config, state)
                         logger.info("LLM: retrying with a brevity directive")
                         return self:callChatGPT(
                             prompt .. "\n\nHARD LIMIT: the previous attempt was cut "
-                            .. "off. Be much terser -- at most 250 by_chapter entries "
-                            .. "in total, one short clause each, and only the 12 most "
-                            .. "important characters. A complete JSON object is the "
-                            .. "priority.",
+                            .. "off. Be much terser -- 1-2 sentences and at most 2 "
+                            .. "events for EVERY chapter, long ones included; at most "
+                            .. "250 by_chapter entries in total, one short clause "
+                            .. "each; and only the 12 most important characters, plus "
+                            .. "any identity_merges partner of theirs. A complete JSON "
+                            .. "object is the priority.",
                             config, { shrink = state.shrink, brief = true,
                                       effort = state.effort })
                     end

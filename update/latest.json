@@ -1,7 +1,7 @@
 {
  "contract": 1,
- "notes": "Refreshes the OpenRouter model shortlist with Gemini 3.7 Flash, Muse Spark 1.3 Contributor, and GPT-5.6 Luna.",
- "tag": "v3.5.6",
+ "notes": "Character cards no longer stay hidden because of a name the reader already knows, long chapters get fuller recaps, and the character list drops people who only pass through.",
+ "tag": "v3.5.7",
  "updater_version": 1,
- "version": "3.5.6"
+ "version": "3.5.7"
 }

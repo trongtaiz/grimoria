@@ -3,7 +3,7 @@
  "files": [
   {
    "path": "_meta.lua",
-   "sha256": "258f72825c26a54766ee896a4c17fd2275495fb0f6fa4870d32e5ce4b0f019d3",
+   "sha256": "ec3f99ee4ad76292fc5e0b1c5c6337218d0f28719590c33422544f96ce6f6a89",
    "size": 353
   },
   {
@@ -48,8 +48,8 @@
   },
   {
    "path": "lib/llm.lua",
-   "sha256": "b3b6da40b0b98b4a9bf6e0a1491c12e246457087c47da9e84bfedb73a4b72b9d",
-   "size": 94855
+   "sha256": "66d76a97a90541321fc2c4b360002cc17e72cd11189dcb2c2b4771b205e481dd",
+   "size": 97457
   },
   {
    "path": "lib/marginalia.lua",
@@ -68,8 +68,8 @@
   },
   {
    "path": "lib/spoilerguard.lua",
-   "sha256": "3c9aa6578f908d0b3dd80fc0aacf0392d2a3122250378a487ef60247fe16b837",
-   "size": 25252
+   "sha256": "bac6529f520b3d159493eada463aea8ca42216f5f9aadea45dc04942ed1f512c",
+   "size": 27778
   },
   {
    "path": "lib/spoilers.lua",
@@ -118,10 +118,10 @@
   },
   {
    "path": "prompts/en.lua",
-   "sha256": "44e0ada8a65ab02c0c7d614acc87674d19874dc2a55ff4964fa9e79d9addf290",
-   "size": 20081
+   "sha256": "a47810d5b97edf6a082441f981cabdb09aea9d2180f1beea980760a06d805e11",
+   "size": 22725
   }
  ],
- "tag": "v3.5.6",
- "version": "3.5.6"
+ "tag": "v3.5.7",
+ "version": "3.5.7"
 }

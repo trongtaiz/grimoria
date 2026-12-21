@@ -134,6 +134,47 @@ local function mentions(haystack, needle)
 end
 
 --[[
+Does `haystack` name `needle` somewhere that is not just part of a longer name
+the reader already has? "Hill Park" inside "Tower by Hill Park" says nothing new
+once the tower is met; "Hill Park" on its own does. Without this the sweep
+reported main characters as leaks for naming the scene they were introduced at.
+
+By span, not by blanking as lib/spoilerguard.lua does it: still a second opinion.
+]]
+local function mentionsAlone(haystack, needle, known)
+    local h, n = fold(haystack), fold(needle)
+    if not mentions(h, n) then return false end
+    local spans = {}
+    for name in pairs(known) do
+        local long = fold(name)
+        if #long > #n and mentions(long, n) then
+            local from = 1
+            while true do
+                local s, e = h:find(long, from, true)
+                if not s then break end
+                if not h:sub(s - 1, s - 1):match("%w") or s == 1 then
+                    if not h:sub(e + 1, e + 1):match("%w") then spans[#spans + 1] = { s, e } end
+                end
+                from = s + 1
+            end
+        end
+    end
+    local from = 1
+    while true do
+        local s, e = h:find(n, from, true)
+        if not s then return false end
+        local whole = (s == 1 or not h:sub(s - 1, s - 1):match("%w"))
+            and not h:sub(e + 1, e + 1):match("%w")
+        local covered = false
+        for _, span in ipairs(spans) do
+            if span[1] <= s and e <= span[2] then covered = true end
+        end
+        if whole and not covered then return true end
+        from = s + 1
+    end
+end
+
+--[[
 Every string a view could render for one item -- split by whether it is bound
 to a chapter, because the two carry different guarantees and conflating them
 produces false alarms that make the whole suite worth ignoring.
@@ -253,8 +294,17 @@ local function sweepAt(data, k, label)
 
     -- A name the reader HAS met cannot be a leak even if some other entity
     -- shares the string, so met names win over unmet ones.
+    local met = {}
     for _, c in ipairs(data.characters or {}) do
-        if (tonumber(c.first_chapter) or 1) <= k then unmet[c.name] = nil end
+        if (tonumber(c.first_chapter) or 1) <= k and type(c.name) == "string" then
+            unmet[c.name] = nil
+            met[c.name] = true
+        end
+    end
+    for _, l in ipairs(data.locations or {}) do
+        if (tonumber(l.first_chapter) or 1) <= k and type(l.name) == "string" then
+            met[l.name] = true
+        end
     end
 
     local problems = {}
@@ -272,7 +322,7 @@ local function sweepAt(data, k, label)
                 for name, why in pairs(unmet) do
                     -- An entity's own name inside its own card is not a leak;
                     -- it is only visible at all because the filter let it be.
-                    if item.name ~= name and mentions(s.text, name) then
+                    if item.name ~= name and mentionsAlone(s.text, name, met) then
                         report(s, item, name, why)
                     end
                 end
@@ -893,6 +943,87 @@ do
         check(table.concat(fused.aliases or {}, ","):find("Morisu", 1, true) ~= nil,
               "and the name the guard held back is finally shown")
     end
+end
+
+print("\n=== a short name inside a longer, already met one is not a leak ===")
+--[[
+Measured on real replies: a main character introduced at chapter 2 stayed
+hidden until chapter 10, and another from 3 until 26, because the guard found
+an unmet name INSIDE a name the reader already had -- "Hill Park" inside "Tower
+by Hill Park", or an alias "John" inside "John Harker". The controls matter as
+much as the fixes: the same short name standing on its own is still held back.
+]]
+do
+    local SpoilerGuard = require("lib/spoilerguard")
+    local function chapters()
+        local t = {}
+        for i = 1, 30 do t[i] = { index = i, title = tostring(i), summary = "s", events = {} } end
+        return t
+    end
+    local function card(name, first, intro, aliases, development, at)
+        return { name = name, first_chapter = first, intro = intro, aliases = aliases or {},
+                 by_chapter = development and { { chapter = at, development = development } } or {} }
+    end
+    local function run(characters, locations)
+        SpoilerGuard.scan({ chapters = chapters(), characters = characters,
+                            locations = locations or {}, identity_merges = {} })
+        return characters
+    end
+    local park = function(tower)
+        return { { name = "Hill Park", first_chapter = 10 },
+                 { name = "Tower by Hill Park", first_chapter = tower } }
+    end
+
+    local c = run({ card("Mina", 2, "Called to the tower by Hill Park.") }, park(2))
+    check(c[1].first_chapter == 2, "a place inside a met place's name does not hide the card (got "
+          .. c[1].first_chapter .. ")")
+    c = run({ card("Mina", 2, "Called to Hill Park.") }, park(2))
+    check(c[1].first_chapter == 10, "the same place on its own still does (got "
+          .. c[1].first_chapter .. ")")
+    c = run({ card("Mina", 2, "Went from the tower by Hill Park to Hill Park.") }, park(2))
+    check(c[1].first_chapter == 10, "one covered mention does not excuse a bare one (got "
+          .. c[1].first_chapter .. ")")
+    local met = { ["Tower by Hill Park"] = true }
+    check(not mentionsAlone("Called to the tower by Hill Park.", "Hill Park", met)
+          and mentionsAlone("From the tower by Hill Park to Hill Park.", "Hill Park", met)
+          and mentionsAlone("Called to the tower by Hill Park.", "Hill Park", {}),
+          "this suite's own sweep draws the same line")
+    c = run({ card("Mina", 2, "Called to the tower by Hill Park.") }, park(5))
+    check(c[1].first_chapter == 5, "an unmet longer name waits for itself, not for the name inside it (got "
+          .. c[1].first_chapter .. ")")
+
+    local john = { { alias = "John", first_chapter = 26 } }
+    c = run({ card("John Harker", 3, "A shopkeeper.", john),
+              card("Lucy", 3, "The wife of John Harker."),
+              card("Arthur", 3, "A friend of John.") })
+    check(c[2].first_chapter == 3, "a late alias inside a met full name does not hide the card (got "
+          .. c[2].first_chapter .. ")")
+    check(c[3].first_chapter == 3, "a part of a met full name is already known (got "
+          .. c[3].first_chapter .. ")")
+
+    c = run({ card("Van Dine", 1, "A student.", { { alias = "Van", first_chapter = 1 } }),
+              card("Van", 9, "A stranger."),
+              card("Agatha", 1, "Afraid of Van."),
+              card("Ellery", 1, "Afraid of Van Dine.") })
+    check(c[3].first_chapter == 9, "a part that is ANOTHER character's name is still held (got "
+          .. c[3].first_chapter .. ")")
+    check(c[4].first_chapter == 1, "while the met person's full name is not (got "
+          .. c[4].first_chapter .. ")")
+
+    c = run({ card("Harker Jonathan", 3, "Harker Jonathan is a lost boy."),
+              card("Harker", 10, "His brother.") })
+    check(c[1].first_chapter == 3, "a card is not hidden by a name inside its own (got "
+          .. c[1].first_chapter .. ")")
+
+    local boss = function() return { { alias = "the Boss", first_chapter = 8 } } end
+    c = run({ card("Mina", 2, "x", boss(), "People call the Boss kind.", 4),
+              card("Lucy", 2, "x", boss(), "People call the Boss cruel.", 4),
+              card("Arthur", 2, "x", nil, "He meets the Boss.", 4) })
+    check(c[1].by_chapter[1].chapter == 4 and c[2].by_chapter[1].chapter == 4,
+          "an alias two people share is exempt on both their cards (got "
+          .. c[1].by_chapter[1].chapter .. ", " .. c[2].by_chapter[1].chapter .. ")")
+    check(c[3].by_chapter[1].chapter == 8, "and still held on anybody else's (got "
+          .. c[3].by_chapter[1].chapter .. ")")
 end
 
 --[[
